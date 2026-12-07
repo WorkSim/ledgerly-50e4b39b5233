@@ -67,3 +67,4 @@ def test_transfer_rejects_negative_amount():
 def test_transfer_rejects_self_transfer():
     with pytest.raises(ValueError):
         transfer({"alice": 100}, "alice", "alice", 50, "t3")
+        

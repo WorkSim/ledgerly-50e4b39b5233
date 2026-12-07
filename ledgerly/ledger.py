@@ -57,9 +57,6 @@ def transfer(
     accounts = dict(accounts)
     processed = dict(processed or {})
 
-    if transfer_id in processed:
-        return{"accounts": accounts, "processed": processed}
-
     if from_id not in accounts:
         raise KeyError(f"unknown source account: {from_id!r}")
     if to_id not in accounts:
@@ -67,6 +64,20 @@ def transfer(
 
     if from_id == to_id:
         raise ValueError("source and destination accounts must be different")
+    
+    if transfer_id in processed:
+        previous = processed[transfer_id]
+
+        if (
+            previous["from_id"] != from_id
+            or previous["to_id"] != to_id
+            or previous["amount_cents"] != amount_cents
+        ):
+            raise ValueError(
+                "transfer_id has already been used with a different request"
+            )
+
+        return {"accounts": accounts, "processed": processed}
 
     if accounts[from_id] < amount_cents:
         raise InsufficientFundsError("insufficient funds")

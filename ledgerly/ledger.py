@@ -57,6 +57,9 @@ def transfer(
     accounts = dict(accounts)
     processed = dict(processed or {})
 
+    if transfer_id in processed:
+        return{"accounts": accounts, "processed": processed}
+
     if from_id not in accounts:
         raise KeyError(f"unknown source account: {from_id!r}")
     if to_id not in accounts:

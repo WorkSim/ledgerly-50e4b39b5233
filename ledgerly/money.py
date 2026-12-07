@@ -10,8 +10,28 @@ representation, and both use `Decimal` so the conversion is always exact.
 
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
+def _to_decimal(amount: str | Decimal) -> Decimal:
+    """Validate and convert supported monetary input to Decimal."""
+    if isinstance(amount, float) or isinstance(amount, bool):
+        raise TypeError("float and bool amounts are not supported")
+
+    if not isinstance(amount, (str, Decimal)):
+        raise TypeError("amount must be a string or Decimal")
+
+    try:
+        decimal_amount = Decimal(amount)
+    except InvalidOperation as exc:
+        raise ValueError("amount must be a valid decimal number") from exc
+
+    if not decimal_amount.is_finite():
+        raise ValueError("amount must be finite")
+
+    if decimal_amount < 0:
+        raise ValueError("amount cannot be negative")
+
+    return decimal_amount
 
 def to_cents(amount: str | Decimal) -> int:
     """Convert an exact decimal dollar amount into integer cents.
@@ -30,17 +50,14 @@ def to_cents(amount: str | Decimal) -> int:
             losing precision.
     """
     
-    if isinstance(amount, float) or not isinstance(amount, (str, Decimal)):
-        raise TypeError("amount must be a string or Decimal, not float")
+    decimal_amount = _to_decimal(amount)
 
-    decimal_amount = Decimal(amount)
-
-    cents = decimal_amount.quantize(
-        Decimal("0.01"),
-        rounding=ROUND_HALF_UP
-    ) * 100
-
-    return int(cents)
+    return int(
+        (decimal_amount * 100).quantize(
+            Decimal("1"),
+            rounding=ROUND_HALF_UP,
+        )
+    )
 
 
 def from_cents(cents: int) -> str:
@@ -54,6 +71,9 @@ def from_cents(cents: int) -> str:
     """
     if isinstance(cents, bool) or not isinstance(cents, int):
         raise TypeError("cents must be an integer")
+
+    if cents < 0:
+        raise ValueError("cents cannot be negative")
 
     return format(Decimal(cents).scaleb(-2), ".2f")
 
@@ -74,9 +94,6 @@ def sum_cents(amounts: list[str | Decimal]) -> int:
     total = Decimal("0")
 
     for amount in amounts:
-        if isinstance(amount, float) or not isinstance(amount, (str, Decimal)):
-            raise TypeError("amounts must contain strings or Decimal values")
-
-        total += Decimal(amount)
+        total += _to_decimal(amount)
 
     return to_cents(total)

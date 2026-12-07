@@ -29,7 +29,18 @@ def to_cents(amount: str | Decimal) -> int:
             `str`/`Decimal`) — floats are rejected rather than silently
             losing precision.
     """
-    return int(float(amount) * 100)
+    
+    if isinstance(amount, float) or not isinstance(amount, (str, Decimal)):
+        raise TypeError("amount must be a string or Decimal, not float")
+
+    decimal_amount = Decimal(amount)
+
+    cents = decimal_amount.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    ) * 100
+
+    return int(cents)
 
 
 def from_cents(cents: int) -> str:
@@ -41,7 +52,10 @@ def from_cents(cents: int) -> str:
     Returns:
         The amount as a two-decimal-place dollar string, e.g. `"19.99"`.
     """
-    return str((Decimal(cents) / 100).quantize(Decimal("0.01")))
+    if isinstance(cents, bool) or not isinstance(cents, int):
+        raise TypeError("cents must be an integer")
+
+    return format(Decimal(cents).scaleb(-2), ".2f")
 
 
 def sum_cents(amounts: list[str | Decimal]) -> int:
@@ -57,4 +71,12 @@ def sum_cents(amounts: list[str | Decimal]) -> int:
     Returns:
         The total as an exact integer number of cents.
     """
-    return sum(to_cents(amount) for amount in amounts)
+    total = Decimal("0")
+
+    for amount in amounts:
+        if isinstance(amount, float) or not isinstance(amount, (str, Decimal)):
+            raise TypeError("amounts must contain strings or Decimal values")
+
+        total += Decimal(amount)
+
+    return to_cents(total)

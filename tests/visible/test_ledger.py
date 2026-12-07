@@ -53,3 +53,17 @@ def test_different_transfer_ids_both_apply():
 
     assert second["accounts"] == {"alice": 500, "bob": 1000}
     assert set(second["processed"]) == {"t1", "t2"}
+
+def test_transfer_rejects_zero_amount():
+    with pytest.raises(ValueError):
+        transfer({"alice": 100, "bob": 50}, "alice", "bob", 0, "t1")
+
+
+def test_transfer_rejects_negative_amount():
+    with pytest.raises(ValueError):
+        transfer({"alice": 100, "bob": 50}, "alice", "bob", -10, "t2")
+
+
+def test_transfer_rejects_self_transfer():
+    with pytest.raises(ValueError):
+        transfer({"alice": 100}, "alice", "alice", 50, "t3")

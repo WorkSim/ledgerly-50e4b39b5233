@@ -61,10 +61,13 @@ def transfer(
         raise KeyError(f"unknown source account: {from_id!r}")
     if to_id not in accounts:
         raise KeyError(f"unknown destination account: {to_id!r}")
-    
+
+    if from_id == to_id:
+        raise ValueError("source and destination accounts must be different")
+
     if accounts[from_id] < amount_cents:
         raise InsufficientFundsError("insufficient funds")
-    
+
     accounts[from_id] -= amount_cents
     accounts[to_id] += amount_cents
     processed[transfer_id] = {
